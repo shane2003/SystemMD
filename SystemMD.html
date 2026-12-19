@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SystemMD</title>
+<style>
+:root{--bg:#edf0f4;--card:#fff;--ink:#1a2230;--mut:#667085;--line:#d9dee6;--acc:#2447c8;--accb:#e6ecfc;--ok:#16794c;--warn:#a85d00;--warnb:#fdeed4;--bad:#b42318;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11151c;--card:#1a202a;--ink:#e8ecf2;--mut:#98a2b3;--line:#2b3340;--acc:#7f9cff;--accb:#1d2742;--ok:#5fd39a;--warn:#f0b35a;--warnb:#33270f;--bad:#ff8f84;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11151c;--card:#1a202a;--ink:#e8ecf2;--mut:#98a2b3;--line:#2b3340;--acc:#7f9cff;--accb:#1d2742;--ok:#5fd39a;--warn:#f0b35a;--warnb:#33270f;--bad:#ff8f84;color-scheme:dark}
+*{box-sizing:border-box}html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--card);z-index:10}
+header{display:flex;gap:9px;align-items:center;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+h1{font-size:15px;margin:0;white-space:nowrap}h2{font-size:14px;margin:0 0 8px}
+#q{flex:1;min-width:150px;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit}
+#topActions{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:0}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:36px;padding:0 12px;cursor:pointer}
+#topActions .top-btn{min-height:34px;padding:0 11px;border-radius:8px;font-size:12.5px;font-weight:650;white-space:nowrap;transition:background .16s ease,border-color .16s ease,transform .16s ease,box-shadow .16s ease}
+#topActions .top-btn:hover{transform:translateY(-1px);box-shadow:0 2px 7px rgba(20,30,50,.09)}
+#topActions .top-btn:active{transform:translateY(0)}
+#topActions .top-btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#seen{background:rgba(63,105,205,.08);border-color:rgba(63,105,205,.25);color:var(--acc)}
+#syn{background:rgba(36,71,200,.09);border-color:rgba(36,71,200,.28);color:var(--acc)}
+#loc{background:var(--bg);border-color:var(--line)}
+#imp{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#repbtn{background:rgba(126,87,194,.09);border-color:rgba(126,87,194,.28);color:#7851a9}
+#repbtn.on{background:rgba(126,87,194,.18);border-color:rgba(126,87,194,.62);box-shadow:inset 0 0 0 1px rgba(126,87,194,.15)}
+#seen[hidden]{display:none!important}
+button:focus-visible,#q:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button.ok{background:var(--ok);border-color:var(--ok);color:var(--card)}button.no{color:var(--bad);border-color:var(--bad)}
+nav{display:flex;gap:6px;padding:10px 14px;overflow-x:auto}nav button{white-space:nowrap}
+nav button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}nav b{margin-left:4px;opacity:.7}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;padding:0 14px 24px;align-items:start}
+.row{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:grid;gap:8px;cursor:pointer}
+.row.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+/* Softer status gradients. Selected cards keep their own status colour, allowing multiple selections. */
+.row{transition:background .22s ease,border-color .22s ease,box-shadow .22s ease,transform .22s ease}
+.row.status-work:hover{border-color:rgba(214,153,38,.82);box-shadow:0 0 0 1px rgba(214,153,38,.82)}
+.row.status-work.sel{background:linear-gradient(115deg,rgba(255,211,77,.21) 0%,rgba(255,145,48,.15) 100%);border-color:rgba(214,153,38,.82);box-shadow:0 4px 14px rgba(218,142,27,.12)}
+.row.status-work.sel{box-shadow:inset 0 0 0 1.5px rgba(226,153,33,.48),0 4px 15px rgba(218,142,27,.14)}
+.row.status-done:hover{border-color:rgba(37,167,101,.78);box-shadow:0 0 0 1px rgba(37,167,101,.78)}
+.row.status-done.sel{background:linear-gradient(115deg,rgba(74,222,128,.17) 0%,rgba(22,101,52,.11) 100%);border-color:rgba(37,167,101,.78);box-shadow:0 4px 14px rgba(25,145,82,.11)}
+.row.status-done.sel{box-shadow:inset 0 0 0 1.5px rgba(37,167,101,.48),0 4px 15px rgba(25,145,82,.13)}
+.row.status-bad:hover{border-color:rgba(217,104,57,.80);box-shadow:0 0 0 1px rgba(217,104,57,.80)}
+.row.status-bad.sel{background:linear-gradient(115deg,rgba(248,113,113,.18) 0%,rgba(194,65,12,.14) 100%);border-color:rgba(217,104,57,.80);box-shadow:0 4px 14px rgba(194,65,12,.12)}
+.row.status-bad.sel{box-shadow:inset 0 0 0 1.5px rgba(217,104,57,.50),0 4px 15px rgba(194,65,12,.14)}
+.row.status-work:hover,.row.status-done:hover,.row.status-bad:hover{transform:translateY(-1px)}
+@media(prefers-reduced-motion:reduce){.row{transition:none}.row.status-work:hover,.row.status-done:hover,.row.status-bad:hover{transform:none}}
+.ids,.act{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.id{display:flex;flex-direction:column;min-width:132px;text-align:left;padding:4px 10px;height:auto;font:600 17px ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.id small{font:500 11px system-ui,sans-serif;color:var(--mut)}
+span.id{border:1px dashed var(--warn);color:var(--warn);border-radius:8px}
+/* Waiting for pair / Pending / Incorrect cards: UID and LC are typed by hand, then "Completed" sends the card back to Workable */
+label.id.ed{border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:text}label.id.ed:focus-within{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}label.id.ed.miss{border-style:dashed;border-color:var(--warn)}
+/* Reports: one block per day (today first), under it the companies with the pairs completed that day */
+.dayrep{border:1px solid var(--line);border-radius:12px;background:var(--card);margin:10px 0;overflow:hidden}.dayrep.today{border-color:var(--acc)}
+button.dayh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;width:100%;text-align:left;background:transparent;border:0;border-radius:0;color:inherit;font:inherit;padding:12px 14px;cursor:pointer}
+.dayh .car{font-size:12px;color:var(--acc)}.dayh .dl{font-size:16px}.dayh .dn{margin-left:auto}.dayh .dn b{font-size:19px;color:var(--acc)}.dayh .ds,.dayh .dc{color:var(--mut);font-size:12.5px}
+.coblk{padding:2px 14px 12px 34px;border-top:1px solid var(--line)}.coh{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;padding:8px 0 2px}.coh span{color:var(--acc);font-weight:600}.coh small{color:var(--mut)}
+.dnone{padding:0 14px 12px 34px;margin:0}details.mbc{margin:14px 0}details.mbc summary{cursor:pointer;font-weight:600;margin-bottom:6px}
+/* Reports (older): the arrow under each company opens its pairs with their dates */
+button.exp{border:1px solid var(--line);background:var(--card);color:inherit;border-radius:6px;padding:0 7px;margin-right:6px;cursor:pointer;font-size:12px;line-height:20px}button.exp.on{border-color:var(--acc);color:var(--acc)}
+tr.det>td{padding:2px 10px 12px 34px!important;background:transparent}table.mini{width:100%;border-collapse:collapse;font-size:13px}table.mini th,table.mini td{padding:4px 10px;text-align:left;border-bottom:1px solid var(--line)}table.mini th{font-weight:600;opacity:.75}
+label.id.ed input{width:11ch;min-width:0;border:0;background:transparent;color:inherit;font:inherit;padding:0;outline:none}label.id.ed input::placeholder{color:var(--warn);font:500 13px system-ui,sans-serif}
+.meta{display:flex;gap:4px 12px;flex-wrap:wrap;color:var(--mut);font-size:12.5px}
+.chip,.pill{padding:1px 9px;border-radius:99px;background:var(--accb);color:var(--acc);font-size:12px}
+.chip.warn{background:var(--warnb);color:var(--warn)}
+.chip.fl{border:0;font:inherit;font-size:12px;min-height:0;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chip.fl:hover{text-decoration:underline}
+#lv{display:inline-flex;align-items:center;gap:6px;cursor:pointer;background:var(--bg);border-color:var(--line)}#lv:before{content:"";width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#8a8f98}
+#lv.ok{background:rgba(46,204,113,.09);border-color:rgba(46,204,113,.35);color:var(--ok)}#lv.ok:before{background:#2ecc71;box-shadow:0 0 0 3px rgba(46,204,113,.18)}#lv.err{background:rgba(255,107,107,.09);border-color:rgba(255,107,107,.35)}#lv.err:before{background:#ff6b6b}
+#flt{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:0 14px 10px;color:var(--mut);font-size:13px}#flt label{display:flex;gap:6px;align-items:center}
+#flt input{height:34px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+#mv{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:30;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}#mv.on{display:flex}
+#mvc{margin:auto;width:min(980px,100%);height:100%;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#mvh{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}#mvt{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;color:inherit;text-decoration:none;background:var(--card)}.btn[hidden]{display:none}
+#mvb{flex:1;min-height:0;overflow:auto;display:flex;justify-content:center;background:var(--bg)}#mvb img{max-width:100%;height:auto;margin:auto;object-fit:contain}#mvb iframe{width:100%;height:100%;border:0}#mvb .hint{margin:auto;padding:16px;text-align:center}
+.hint,.empty{color:var(--mut);padding:8px 2px}
+aside{position:sticky;top:64px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+#drop{border:1px dashed var(--line);border-radius:8px;padding:10px;text-align:center;color:var(--mut)}
+#view img,#view iframe{width:100%;border:1px solid var(--line);border-radius:8px;margin:8px 0 4px}#view iframe{height:420px}
+#files{display:grid;gap:4px;margin-top:8px;max-height:200px;overflow:auto}#files button{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}#toast.on{opacity:1}
+@media(max-width:860px){main{grid-template-columns:1fr}aside{position:static}h1{display:none}header{gap:6px;flex-wrap:wrap;padding:8px 10px}#q{order:0;flex:1 1 100%;min-width:0;height:35px}#topActions{order:1;flex:1 1 100%;gap:5px}#topActions .top-btn{min-height:31px;padding:0 9px;font-size:11.5px}}
+@media(max-width:380px){#topActions{gap:4px}#topActions .top-btn{padding:0 8px;font-size:11px}}
+.row.new{border-left:4px solid var(--acc)}
+.nw{padding:1px 9px;border-radius:99px;background:var(--acc);color:var(--card);font-size:12px;font-weight:600}
+.pill.again{background:var(--warnb);color:var(--warn);font-weight:650;border:1px solid var(--warn)}
+nav i{display:inline-block;margin-left:5px;min-width:17px;padding:0 5px;border-radius:99px;background:var(--acc);color:var(--card);font:600 11px/17px system-ui,sans-serif;text-align:center}nav button.on i{background:var(--bg);color:var(--ink)}
+button.clr{margin-left:auto;min-height:28px;padding:0 9px;font-size:12px;color:var(--mut)}button.clr:hover{color:var(--bad);border-color:var(--bad)}
+.rep table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px}.rep th,.rep td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right}.rep th:first-child,.rep td:first-child{text-align:left}.rep tfoot td{font-weight:700;border-bottom:0;background:var(--accb)}
+/* ---- Mobile numbers area ---- */
+#nums{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+#nums .nh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#nums .nb{display:grid;gap:6px;max-height:300px;overflow:auto}
+.nm{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--bg)}
+.nm .t{display:flex;gap:6px;align-items:center}
+.nm .num{border:0;background:none;padding:0;min-height:0;font:600 15px ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.nm .otpb{min-height:26px;padding:0 10px;font-size:12px;font-weight:650;background:var(--accb);color:var(--acc);border-color:transparent}
+.nm .otpb:hover{border-color:var(--acc)}.nm .otpb:disabled{opacity:.55;cursor:wait}
+.nm small{display:block;margin-top:3px;color:var(--mut);font-size:11.5px}
+.nm .ot{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.nm .oc{min-height:0;padding:1px 9px;border:0;border-radius:99px;background:var(--warnb);color:var(--warn);font:600 13px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+.nm .exb{min-height:26px;padding:0 10px;font-size:12px;font-weight:650;background:var(--warnb);color:var(--warn);border-color:transparent}.nm .exb:hover{border-color:var(--warn)}.nm .exb:disabled,#nums .need:disabled{opacity:.55;cursor:wait}#nums .need{margin-top:4px}
+@media(min-width:861px){aside{max-height:calc(100vh - 80px);overflow:auto}}
+/* GDRFA security check: the person completes the "I'm not a robot" check here (live picture of the page waiting in the background Chrome) */
+#gxbtn{background:var(--warnb);border-color:var(--warn);color:var(--warn)}#gxbtn[hidden]{display:none!important}#gxbtn:not([hidden]){animation:gxp 1.6s ease-in-out infinite}
+@keyframes gxp{50%{box-shadow:0 0 0 4px rgba(214,153,38,.28)}}@media(prefers-reduced-motion:reduce){#gxbtn:not([hidden]){animation:none}}
+#gx{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:40;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));overflow:auto}#gx.on{display:flex}
+#gxc{margin:auto;width:min(900px,100%);display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#gxh{display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}#gxtt{font-weight:700}#gxwho{flex:1;min-width:0;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#gxt{font:600 13px ui-monospace,Menlo,Consolas,monospace;color:var(--warn)}
+#gxm{padding:8px 12px;background:var(--accb);color:var(--ink);font-size:13px}#gxm.warn{background:var(--warnb);color:var(--warn)}#gxm.ok{color:var(--ok)}
+#gxs{overflow:auto;background:var(--bg);text-align:center;max-height:calc(100vh - 230px);min-height:120px}
+#gxw{position:relative;display:inline-block;line-height:0;vertical-align:top}#gxi{display:block;max-width:100%;max-height:calc(100vh - 235px);width:auto;height:auto;cursor:crosshair;user-select:none;-webkit-user-drag:none;touch-action:manipulation;background:#fff}
+#gxw.z2 #gxi{max-width:none;max-height:none;width:200%}
+.gxd{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border:2px solid var(--acc);border-radius:50%;pointer-events:none;animation:gxr .6s ease-out forwards}@keyframes gxr{from{opacity:1;transform:scale(.5)}to{opacity:0;transform:scale(1.6)}}
+#gxf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;border-top:1px solid var(--line)}#gxf button{min-height:32px;padding:0 10px;font-size:12.5px}#gxtxt{flex:1;min-width:140px;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit}
+#gxq{padding:0 12px 8px;font-size:12px;color:var(--mut)}#gxq:empty{display:none}
+#gxf button[hidden]{display:none}
+/* Passport field + Lookup LC / Lookup UID buttons on a card */
+label.pp{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 8px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--mut);cursor:text}
+label.pp:focus-within{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc);color:var(--ink)}
+label.pp.miss{border-style:dashed;border-color:var(--warn)}
+label.pp.dirty{border-color:var(--acc)}
+label.pp small{font:500 11px system-ui,sans-serif}
+label.pp input{width:11ch;min-width:0;border:0;background:transparent;color:var(--ink);font:600 13px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;padding:0;outline:none}
+label.pp input::placeholder{color:var(--warn);font:500 12px system-ui,sans-serif;letter-spacing:0}
+button.lk{background:var(--accb);color:var(--acc);border-color:transparent;font-weight:650}
+button.lk:hover:not(:disabled){border-color:var(--acc)}
+button.lk:disabled{opacity:.75;cursor:progress}
+button.lk.busy:before{content:"";display:inline-block;width:9px;height:9px;margin-right:7px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-1px;animation:lks .8s linear infinite}
+@keyframes lks{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){button.lk.busy:before{animation:none}}
+</style></head><body>
+<header><h1>SystemMD</h1><input id="q" type="search" placeholder="Search UID, LC, passport, name or file name"><div id="topActions" role="toolbar" aria-label="Application controls"><button id="lv" class="top-btn off" title="Live connection status">Live</button><button id="gxbtn" class="top-btn" title="A GDRFA lookup is waiting for you to complete its security check" hidden>Security check</button><button id="seen" class="top-btn" title="Remove the New mark from every row" hidden>Mark all seen</button><button id="syn" class="top-btn" title="Load the latest rows from the database">Sync</button><button id="loc" class="top-btn" title="API address and key">Settings</button><button id="imp" class="top-btn">Import CSV</button><button id="repbtn" class="top-btn" title="Open work reports" aria-pressed="false">Reports</button><button id="bkbtn" class="top-btn" title="Save a backup of every card (all tabs) to the backup sheet (Excel) now">Backup</button></div><input id="csv" type="file" accept=".csv" hidden></header>
+<nav id="tabs"></nav>
+<div id="flt"><label>From <input type="datetime-local" id="ff"></label><label>To <input type="datetime-local" id="ft"></label><button id="f1h" type="button">Last hour</button><button id="ftd" type="button">Today</button><button id="fcl" type="button">Clear</button></div>
+<main><section id="list"></section>
+<aside><div id="nums"></div><h2>Documents</h2><div id="drop">Drop images or PDFs here, or <button id="att">attach files</button><input id="fi" type="file" multiple accept="image/*,application/pdf" hidden></div><div id="view"></div><div id="files"></div></aside></main>
+<div id="mv"><div id="mvc"><div id="mvh"><span id="mvt"></span><a id="mvo" class="btn" target="_blank" rel="noopener" hidden>Open in new tab</a><button id="mvx" type="button">Close</button></div><div id="mvb"></div></div></div>
+<div id="toast"></div>
+<div id="gx"><div id="gxc" role="dialog" aria-label="GDRFA security check">
+<div id="gxh"><span id="gxtt">Security check</span><span id="gxwho"></span><span id="gxt"></span><button id="gxhide" type="button" title="Hide this window: the lookup keeps waiting (button Security check at the top brings it back)">Hide</button></div>
+<div id="gxm"></div>
+<div id="gxs"><div id="gxw"><img id="gxi" alt="Live view of the GDRFA page: click on it" draggable="false"></div></div>
+<div id="gxf"><button id="gxsub" type="button" class="ok" hidden title="Press Submit on the GDRFA page: a real click on the Submit button of the form, no need to aim at the picture">Submit</button><button id="gxbk" type="button" hidden title="Close the answer pop-up of the site (Back to form)">Back to form</button><button id="gxz" type="button" title="Show the picture twice as big (for a small screen)">Zoom x2</button><button id="gxu" type="button">Scroll up</button><button id="gxdn" type="button">Scroll down</button><input id="gxtxt" type="text" maxlength="100" placeholder="Type into the field you clicked in the picture" autocomplete="off"><button id="gxsend" type="button">Send</button><button id="gxbs" type="button">Backspace</button><button id="gxen" type="button">Enter</button><button id="gxskip" type="button" class="no" title="Give this lookup up: the card stays without a UID (type it in the card by hand)">Skip this lookup</button></div>
+<div id="gxq"></div>
+</div></div>
+<script id="seed" type="text/plain">Date/Time,Sender,UID,LC,Mobile,OTP,Passport No,Nationality,DOB,Full Name,Company,Source,Confidence,Needs Review,Document,Note
+"04/11/2026, 09:36:27","me","262557915","153732331","","","U8641359","INDIA","16/09/2001","","","pdf","High","","Entry Permit (e-Visa) [eVisa (2).pdf p.1+2]","LC found automatically on MOHRE (Card Number)"
+"04/11/2026, 09:43:52","me","160327113","153642599","","","Y1751227","INDIA","","","","pdf","High","","","UID and LC come from different uploads (joined at 04/11/2026, 09:51:14)"
+"04/11/2026, 10:01:52","me","189014943","153760597","","","BD693366","INDIA","26/06/1982","MANIKKALAI MUNIYANDI MUNIYANDI","","image","High","","Entry Permit (e-Visa)","LC found automatically on MOHRE (Card Number)"
+"04/11/2026, 10:01:52","me","236414281","153760602","","","U9822823","INDIA","01/01/1990","AJAY KUMAR YADAV HAR DAYAL PRASAD","","image","High","","Entry Permit (e-Visa)","LC found automatically on MOHRE (Card Number)"
+"04/11/2026, 10:01:52","me","262409642","153599782","","","R2458865","INDIA","22/02/1997","LAKSHMAN YADAV BHAIRO YADAV","ZUBLIN CONSTRUCTION LL C 5","image","High","","Entry Permit (e-Visa)","LC found automatically on MOHRE (Card Number)"
+"04/11/2026, 10:04:36","me","260995150","153330329","","","V6650331","INDIA","19/10/2000","THOTTATHIL ABDUL RAHIMAN","LEBANESE ROASTER - SOLE PROPRIETORSHIP LLC - PES","image+text","Medium","YES","Entry Permit (e-Visa)","LC found automatically on MOHRE (Card Number); UID / LC chosen by number pattern (nothing was labelled)"
+"04/11/2026, 10:04:37","me","84509732","142550896","","","","","","","","text","Medium","YES","","UID / LC chosen by number pattern (nothing was labelled); UID and LC come from different uploads (joined at 04/11/2026, 10:04:37)"
+"04/11/2026, 10:06:08","me","262180814","153625493","","","B6206984","INDIA","10/06/1982","PALASH KUMAR DUTTA PURNA CHANDRA DUTTA","","pdf","High","","Entry Permit (e-Visa) [doc49180420261101155331.pdf p.2]","LC found automatically on MOHRE (Card Number)"
+"04/11/2026, 10:06:08","me","177397671","153618336","","","Y1666949","INDIA","05/01/1992","MOHAMMAD SAMI TALIB MOHAMMAD ABDUL JABEAR ANSARI","","pdf","High","","Entry Permit (e-Visa) [doc49180420261101155331.pdf p.4]","LC found automatically on MOHRE (Card Number)"
+"04/11/2026, 10:06:08","me","261921541","153625489","","","AW445460","INDIA","01/01/1984","MD JILANI MD ISARAIL","","pdf","High","","Entry Permit (e-Visa) [doc49180420261101155331.pdf p.6]","LC found automatically on MOHRE (Card Number)"
+"04/11/2026, 10:06:08","me","262180774","","","","AU084217","","02/01/1989","","","pdf","High","YES","Entry Permit (e-Visa) [doc49180420261101155331.pdf p.8]","MOHRE lookup skipped: nationality not read from the visa; no LC received within 400 s - still waiting for its LC"
+"04/11/2026, 10:06:08","me","261921530","153626362","","","AR450315","INDIA","01/01/2000","MD ALAMGIR MUSTAK","","pdf","High","","Entry Permit (e-Visa) [doc49180420261101155331.pdf p.10]","LC found automatically on MOHRE (Card Number)"
+"04/11/2026, 10:06:08","me","262180856","153615944","","","W3280927","INDIA","25/01/2003","MD AKBAR MD","","pdf","High","","Entry Permit (e-Visa) [doc49180420261101155331.pdf p.12]","LC found automatically on MOHRE (Card Number)"
+"04/11/2026, 10:06:08","me","261618203","153410842","","","X5405131","INDIA","07/07/1994","MANI DARSHAN KUMAR","","pdf","High","","Entry Permit (e-Visa) [doc49180420261101155331.pdf p.14]","LC found automatically on MOHRE (Card Number)"
+"04/11/2026, 10:06:08","me","261618193","153626169","","","W6767249","INDIA","03/01/2004","LOVEPREET SANGAR SHAM LAL","","pdf","High","","Entry Permit (e-Visa) [doc49180420261101155331.pdf p.16]","LC found automatically on MOHRE (Card Number)"
+"04/11/2026, 10:06:08","me","262180883","","","","RA868230","INDIA","26/05/1996","KITAB SEKH ANCHHAR SEKH","","pdf","High","YES","Entry Permit (e-Visa) [doc49180420261101155331.pdf p.18]","MOHRE lookup failed: no Card Number on the result page"
+"04/11/2026, 10:06:08","me","262171810","153624449","","","C0970114","INDIA","16/09/1992","HASIBUL SK RABIULLA SK","","pdf","High","","Entry Permit (e-Visa) [doc49180420261101155331.pdf p.20]","LC found automatically on MOHRE (Card Number)"
+"04/11/2026, 10:06:08","me","261618242","153626359","","","AE932909","INDIA","28/06/2005","HARSHPREET SANGAR SHAM LAL","SITE TECHNOLOGY GENERAL CONTRACTING COMPAN","pdf","High","","Entry Permit (e-Visa) [doc49180420261101155331.pdf p.22]","LC found automatically on MOHRE (Card Number)"
+"04/11/2026, 10:06:08","me","183172901","153625295","","","C1821246","INDIA","31/05/1980","DEEPAK DASU BOKEFODE DASU FAKIRA BOKEFODE","","pdf","High","","Entry Permit (e-Visa) [doc49180420261101155331.pdf p.24]","LC found automatically on MOHRE (Card Number)"
+"04/11/2026, 10:06:08","me","262171893","153623907","","","T8590069","INDIA","29/12/1993","AMIR HOSSAIN GAZI SAHID GAZI","","pdf","High","","Entry Permit (e-Visa) [doc49180420261101155331.pdf p.26]","LC found automatically on MOHRE (Card Number)"
+"04/11/2026, 10:06:08","me","177620475","153653924","","","C2710935","INDIA","18/08/1976","JOGINDER PAL MADAN LAL","","pdf","High","","Entry Permit (e-Visa) [doc49180420261101155331.pdf p.28]","LC found automatically on MOHRE (Card Number)"
+"04/11/2026, 11:33:02","me","22874224","11944123","","","","","","","","image","Medium","YES","","UID / LC chosen by number pattern (nothing was labelled)"
+"04/11/2026, 11:38:32","me","261158902","","","","MK845566","MYANMAR","03/02/2005","","","pdf","High","YES","Entry Permit (e-Visa) [الاقامة - جميع انواع الاقامات - تعديل وضع - تعديل وضع _ 0101492927522026581227587.pdf p.1]","MOHRE lookup failed: nationality ""MYANMAR"" was not found (or is ambiguous) in the page's country list - add it to MOHRE_COUNTRY_MAP in config.js, the names on th"
+"04/11/2026, 11:38:33","me","222288388","153401487","","","11268598","NEPAL","28/04/1999","","","pdf","High","","Entry Permit (e-Visa) [الاقامة - جميع انواع الاقامات - تعديل وضع - تعديل وضع _ 0101846977342026581048416.pdf p.1]","LC found automatically on MOHRE (Card Number)"
+</script>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TABS=[['work','Workable'],['wait','Waiting for pair'],['pend','Pending'],['bad','Incorrect'],['done','Completed']];
+const KEEP_MS=48*3600e3; // a Completed card stays 48 hours in its tab, then it is gone from the list (its pair stays in the Reports, under its company, with its date)
+let rows=[],S={},F={},tab='work',q='',sel=null,selected=new Set(),D={},EDIT=new Set(); // D = what is being typed in the UID / LC boxes of a card (kept while the list is redrawn)
+try{S=JSON.parse(localStorage.getItem('uidlc_s')||'{}');rows=JSON.parse(localStorage.getItem('uidlc_r')||'[]')}catch(e){}
+const save=()=>{try{localStorage.setItem('uidlc_s',JSON.stringify(S));localStorage.setItem('uidlc_r',JSON.stringify(rows))}catch(e){}};
+function parseCSV(t){const o=[];let r=[],c='',n=0;for(let i=0;i<t.length;i++){const h=t[i];if(n){if(h=='"'){if(t[i+1]=='"'){c+='"';i++}else n=0}else c+=h}else if(h=='"')n=1;else if(h==','){r.push(c);c=''}else if(h=='\n'||h=='\r'){if(h=='\r'&&t[i+1]=='\n')i++;r.push(c);c='';o.push(r);r=[]}else c+=h}if(c||r.length){r.push(c);o.push(r)}return o}
+function fromObj(o){const d=o.Document||'',m=d.match(/\[(.+?)\s+p\.[^\]]*\]/)||d.match(/\[(.+?)\]/),z=v=>String(v||'').replace(/\.0$/,'');
+return{uid:z(o.UID),lc:z(o.LC),pp:o['Passport No']||'',nat:o.Nationality||'',dob:o.DOB||'',name:o['Full Name']||'',dt:o['Date/Time']||'',ts:parseDT(o['Date/Time']),doc:d,file:m?m[1]:'',media:(o['Media File']||'').split(/\s*\|\s*/).filter(Boolean),note:o.Note||'',rev:o['Needs Review']==='YES',mob:z(o.Mobile),co:o.Company||'',rk:o.row_key||'',otps:(o.OTP||'').split(/\s*\|\s*/).filter(Boolean),srv:o['Card Status']||'',srvAt:Date.parse(o['Status At'])||0,prev:Date.parse(o['Done Before'])||0,prevSt:o['Done Before Status']||''}}
+function fromRow(x){const o={};Object.keys(x||{}).forEach(k=>o[k.trim()]=String(x[k]==null?'':x[k]).trim());return fromObj(o)}
+function fromCSV(t){const [h,...b]=parseCSV(t);return b.filter(r=>r.length>2).map(r=>{const o={};h.forEach((k,i)=>o[k.trim()]=(r[i]||'').trim());return fromObj(o)})}
+// ---- date / time of the rows: newest first + filter ----
+function parseDT(s){const m=/(\d{1,4})[\/.\-](\d{1,2})[\/.\-](\d{1,4}),?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?/.exec(s||'');if(!m)return NaN;
+const a=+m[1],b=+m[2],c=+m[3];let y,mo=b,d;if(m[1].length===4){y=a;d=c}else{y=c<100?2000+c:c;d=a;if(a<=12&&b>12){d=b;mo=a}}
+let h=+m[4];const ap=(m[7]||'').toLowerCase();if(ap==='pm'&&h<12)h+=12;if(ap==='am'&&h===12)h=0;return new Date(y,mo-1,d,h,+m[5],+(m[6]||0)).getTime()}
+let fr=NaN,to=NaN;
+const T=r=>{if(r.ts==null)r.ts=parseDT(r.dt);return r.ts},tv=r=>{const t=T(r);return isNaN(t)?-1e15:t};
+const inR=r=>{if(cat(r)==='gone')return false;if(isNaN(fr)&&isNaN(to))return true;const t=T(r);return !isNaN(t)&&(isNaN(fr)||t>=fr)&&(isNaN(to)||t<=to)};
+const pair=r=>r.uid&&r.lc;
+const first=r=>(r.media&&r.media[0])||r.file,pg=r=>{const m=/\sp\.(\d+)/.exec(r.doc||'');return m?m[1]:''},ty=n=>/\.pdf$/i.test(n)?'application/pdf':/\.(jpe?g|png|webp|gif|bmp)$/i.test(n)?'image/x':'';
+function merge(n){let a=0,p=0;n.forEach(x=>{const r=rows.find(y=>(x.uid&&y.uid===x.uid)||(x.lc&&y.lc===x.lc));if(r){const b=!!pair(r);['uid','lc','pp','name','doc','file','note','mob','co'].forEach(f=>{if(x[f]&&!r[f])r[f]=x[f]});r.rev=x.rev;(x.media||[]).forEach(m=>{r.media=r.media||[];if(!r.media.includes(m))r.media.push(m)});if(!b&&pair(r))p++}else{x.k=x.uid||'L'+x.lc;rows.push(x);a++}});return[a,p]}
+function cat(r){const s=S[r.k]||{};if(pair(r)){if(s.st==='bad')return'bad';if(s.st==='done'||s.st==='prev')return s.t&&Date.now()-s.t>KEEP_MS?'gone':'done';return'work'}return s.asked?'pend':'wait'}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),Math.min(9000,Math.max(2400,String(m).length*55)))}
+function cp(v){try{navigator.clipboard.writeText(v).catch(()=>{})}catch(e){}toast('Copied '+v)}
+function wa(r,m){cp(m);window.open('https://wa.me/'+(r.mob||'').replace(/\D/g,'')+'?text='+encodeURIComponent(m),'_blank','noopener');toast('Message copied and opened in WhatsApp')}
+// ---- status lines for the WhatsApp group (posted by the listener through the API: group = TARGET_GROUP_ID in config.js) ----
+// "UID:... | LC:... :- completed" / ":- Already completed" / ":- Mismatching". Unsent lines wait here and go out as soon as the listener is connected.
+const outGet=()=>{try{return JSON.parse(localStorage.getItem('uidlc_out')||'[]')}catch(e){return[]}},outSet=a=>{try{localStorage.setItem('uidlc_out',JSON.stringify(a))}catch(e){}};
+const LBL={completed:'completed',already:'Already completed',mismatching:'Mismatching',lc_required:'LC required',uid_required:'UID required'},msgText=m=>'UID:'+(m.uid||'')+' | LC:'+(m.lc||'')+' :- '+LBL[m.status];
+let outBusy=false,outNext=0;
+function notify(r,status){const a=outGet();a.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),uid:r.uid||'',lc:r.lc||'',status,t:Date.now()});outSet(a.slice(-50));outNext=0;flushOut(true)}
+async function flushOut(manual){if(outBusy||(!manual&&Date.now()<outNext))return;
+let a=outGet();const n0=a.length;a=a.filter(m=>Date.now()-m.t<864e5);if(a.length!==n0){outSet(a);toast((n0-a.length)+' unsent message(s) older than 24 h dropped')}
+if(!a.length)return;
+if(!apiKey()){if(manual)toast('Marked here, but not sent to the group: open Settings and paste the API key');return}
+outBusy=true;
+try{while(a.length){const m=a[0];let r;
+try{r=await fetch(apiBase()+'/api/status',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify({id:m.id,uid:m.uid,lc:m.lc,status:m.status})})}
+catch(e){throw new Error('cannot reach the API ('+apiBase()+')')}
+let j={};try{j=await r.json()}catch(e){}
+if(r.ok){a.shift();outSet(a);toast(j.held?'Completed saved: waiting for '+j.left+' more pair(s) of the same file, then "Completed" is sent to it':j.quoted?'Replied to the original message: '+(j.text||msgText(m)):'Sent to the group: '+msgText(m));continue}
+if(r.status===400){a.shift();outSet(a);toast('Not sent: '+(j.error||'rejected'));continue}
+throw new Error(r.status===401?'wrong API key (Settings)':(j.error||'the API answered HTTP '+r.status))}}
+catch(e){outNext=Date.now()+15000;toast('Marked here, not sent to the group yet: '+e.message+' ('+a.length+' waiting, sent automatically later)')}
+finally{outBusy=false}}
+// ---- Reports: every completion is sent to the API (POST /api/complete) and counted under its company; unsent ones wait here and go out later ----
+const recGet=()=>{try{return JSON.parse(localStorage.getItem('uidlc_rec')||'[]')}catch(e){return[]}},recSet=a=>{try{localStorage.setItem('uidlc_rec',JSON.stringify(a))}catch(e){}};
+let recBusy=false,recHold=false,REP=null,repErr='';
+function rec(r,st){const a=recGet();a.push({uid:r.uid||'',lc:r.lc||'',co:(r.co||'').replace(/\s+/g,' ').trim(),st,t:Date.now()});recSet(a.slice(-500));recFlush()}
+async function recFlush(){if(recBusy||recHold||!apiKey())return;recBusy=true;
+try{const a=recGet();while(a.length){const m=a[0];let r;
+try{r=await fetch(apiBase()+'/api/complete',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify({uid:m.uid,lc:m.lc,company:m.co,status:m.st,t:m.t})})}catch(e){break}
+if(r.ok||r.status===400){a.shift();recSet(a);continue}break}
+if(tab==='rep')repLoad()}finally{recBusy=false}}
+function act(k,a){const r=rows.find(x=>x.k===k),s=S[k]=S[k]||{},ref=(r.uid?'UID '+r.uid:'')+(r.uid&&r.lc?' / ':'')+(r.lc?'LC '+r.lc:'');
+if(a==='edit'){EDIT.add(k);render();setTimeout(()=>{const el=[...document.querySelectorAll('#list .row')].find(x=>x.dataset.k===k),i=el&&el.querySelector('[data-e=uid]');if(i){i.focus();i.select()}},0);return}
+if(a==='cancel'){EDIT.delete(k);delete D[k];render();return}
+if(a==='done'||a==='prev'){s.st=a;s.t=Date.now();notify(r,a==='done'?'completed':'already');rec(r,a==='done'?'completed':'already')}
+if(a==='bad'||a==='resend'){s.st='bad';notify(r,'mismatching')}
+if(a==='ask'){s.asked=1;notify(r,r.uid?'lc_required':'uid_required')}
+if(a==='undo')rec(r,'undo');if(a==='undo'||a==='fix')delete s.st;
+save();render()}
+// ---- Passport (editable) and the lookup buttons of a card ----
+const PPQ=new Map(); // card key -> passport save in progress
+const LK={};         // 'rowkey|lc' / 'rowkey|uid' -> time started: the lookups this browser is waiting for
+function ppField(r){if(!r.rk)return`<span>${esc(r.pp||'no passport')}</span>`; // a card without a database key (imported file) can not be saved
+const v=D[r.k]&&D[r.k].pp!=null?D[r.k].pp:(r.pp||'');
+return`<label class="pp${v?'':' miss'}${v!==(r.pp||'')?' dirty':''}" title="Passport number. Type the correct one and press Enter: the lookups use it."><small>Passport</small><input data-pp value="${esc(v)}" maxlength="12" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="type passport" aria-label="Passport number"></label>`}
+function lkBtn(r,kind){const on=!!LK[r.rk+'|'+kind],L=kind==='lc'?'LC':'UID',site=kind==='lc'?'MOHRE':'GDRFA';
+return`<button data-a="lookup${kind}" class="lk${on?' busy':''}"${on?' disabled aria-busy="true"':''} title="${on?'Looking for the '+L+' ...':kind==='uid'?'Open the GDRFA website with passport, nationality and date of birth filled in. You tick the security check and press Submit.':'Open the MOHRE website with passport, nationality and date of birth filled in. You check it and press Submit. The LC comes back into this card.'}">${on?'Looking up '+L+'\u2026':'Lookup '+L}</button>`}
+const lkBtns=r=>r.rk&&!pair(r)?(r.lc?'':lkBtn(r,'lc'))+(r.uid?'':lkBtn(r,'uid')):'';
+function card(r){const c=cat(r),s=S[r.k]||{},id=(l,v)=>v?`<button class="id" data-c="${esc(v)}"><small>${l}</small>${esc(v)}</button>`:`<span class="id"><small>${l}</small>missing</span>`;
+const ED=c==='wait'||c==='pend'||c==='bad'||(c==='work'&&EDIT.has(r.k)),dv=(f,v)=>D[r.k]&&D[r.k][f]!=null?D[r.k][f]:v,ed=(l,f,v)=>`<label class="id ed${dv(f,v)?'':' miss'}"><small>${l}</small><input data-e="${f}" value="${esc(dv(f,v))}" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="type ${l}" aria-label="${l}" title="Type the ${l}, then press ${c==='work'?'Save':'Completed'}"></label>`;
+const A={work:EDIT.has(r.k)?[['save','Save','ok'],['cancel','Cancel','']]:[['done','Completed','ok'],['prev','Already completed',''],['bad','Incorrect','no'],['edit','Edit','']],done:[['undo','Undo','']],bad:[['manual','Completed','ok'],['resend','Resend message','']],wait:[['manual','Completed','ok'],['ask','Ask: '+(r.uid?'LC':'UID')+' required','']],pend:[['manual','Completed','ok'],['ask','Ask again','']]}[c];
+const tag=q?TABS.find(t=>t[0]===c)[1]:c==='done'?(s.st==='prev'?'Already completed':'Completed'):'';
+const dmy=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return z(d.getDate())+'.'+z(d.getMonth()+1)+'.'+d.getFullYear()},hmx=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return dmy(t)+' '+z(d.getHours())+':'+z(d.getMinutes())};
+const ag=c==='work'&&r.srv==='again'&&r.prev?`<span class="pill again" title="${esc((r.prevSt==='already'?'Already completed':'Completed')+' on '+hmx(r.prev)+(r.srvAt?' - came again '+hmx(r.srvAt):'')+'. Same buttons as every Workable card: Completed / Already completed / Incorrect / Edit.')}">Already completed on ${dmy(r.prev)}</span>`:'';
+const statusClass=c==='work'?' status-work':c==='done'?' status-done':c==='bad'?' status-bad':'';
+return`<div class="row${statusClass}${selected.has(r.k)?' sel':''}${r.nw?' new':''}" data-k="${esc(r.k)}"><div class="ids">${ED?ed('UID','uid',r.uid)+ed('LC','lc',r.lc):id('UID',r.uid)+id('LC',r.lc)}</div><div class="meta">${ppField(r)}<span>${esc(r.name)}</span><span>${esc(r.dt)}</span>${r.media&&r.media.length?r.media.map(m=>`<button class="chip fl" data-o="${esc(m)}" data-p="${pg(r)}" title="Click to open ${esc(m)}${r.file?' (original name: '+esc(r.file)+')':''}">${esc(r.file&&r.media.length===1?r.file:m)}</button>`).join(''):(r.file?`<button class="chip fl" data-og="${esc(r.file)}" data-p="${pg(r)}" title="Saved before file names were recorded">${esc(r.file)}</button>`:'')}</div><div class="act">${r.nw?'<span class="nw">New</span>':''}${ag}${tag?`<span class="pill">${tag}</span>`:''}${lkBtns(r)}${A.map(([a,l,t])=>`<button data-a="${a}" class="${t}">${l}</button>`).join('')}<button class="clr" data-x="1" title="Clear this UID / LC pair from results.csv and the database">Clear</button></div></div>`}
+function render(){const fa=document.activeElement,fk=fa&&fa.matches&&fa.matches('[data-e],[data-pp]')&&fa.closest('.row')?{k:fa.closest('.row').dataset.k,e:fa.dataset.e||'',p:fa.selectionStart}:null;render0();if(fk){const el=[...document.querySelectorAll('#list .row')].find(x=>x.dataset.k===fk.k),i=el&&el.querySelector(fk.e?'[data-e="'+fk.e+'"]':'[data-pp]');if(i){i.focus();try{i.setSelectionRange(fk.p,fk.p)}catch(e){}}}}
+function render0(){const V=rows.filter(inR).filter(r=>!numOnly(r)),act=!(isNaN(fr)&&isNaN(to)),cs={},nn={};V.forEach(r=>{const c=cat(r);cs[c]=(cs[c]||0)+1;if(r.nw)nn[c]=(nn[c]||0)+1});
+$('#tabs').innerHTML=TABS.map(([k,l])=>`<button data-t="${k}" class="${tab===k&&!q?'on':''}">${l}<b>${cs[k]||0}</b>${nn[k]?`<i title="New">${nn[k]}</i>`:''}</button>`).join('');
+const tn=rows.filter(r=>r.nw&&!numOnly(r)).length;document.title=(tn?'('+tn+') ':'')+'SystemMD';$('#seen').hidden=!tn;$('#repbtn').classList.toggle('on',tab==='rep');$('#repbtn').setAttribute('aria-pressed',tab==='rep'?'true':'false');
+const L=V.filter(r=>q?[r.uid,r.lc,r.pp,r.name,r.file,(r.media||[]).join(' '),r.doc,r.note].join(' ').toLowerCase().includes(q):cat(r)===tab).sort((a,b)=>tv(b)-tv(a)||rows.indexOf(a)-rows.indexOf(b));
+$('#list').innerHTML=(tab==='rep'&&!q)?repHtml():(act?`<p class="hint">Date / time filter on: ${V.length} of ${rows.length} row(s) in range</p>`:'')+(q?`<p class="hint">${L.length} result(s) across all lists</p>`:'')+(L.map(card).join('')||'<p class="empty">Nothing in this list.</p>');
+drawNums();const fs=Object.values(F);$('#files').innerHTML=fs.map(f=>`<button data-f="${esc(f.name.toLowerCase())}">${esc(f.name)}</button>`).join('')}
+function view(n,p){const f=n&&F[n.toLowerCase()],h=f&&p&&!f.type.startsWith('image')?'#page='+p:'';$('#view').innerHTML=f?(f.type.startsWith('image')?`<img src="${f.src}" alt="">`:`<iframe src="${f.src}${h}"></iframe>`)+`<a href="${f.src}${h}" target="_blank" rel="noopener">Open ${esc(f.name)}</a>`:`<p class="hint">${n?'Not attached yet: '+esc(n)+'. Drop the media files here, or clicking the file name loads it from the database API (Settings).':'This entry has no file name. Pick a file from the list below.'}</p>`}
+function addF(file){return new Promise(res=>{const f={name:file.name,type:file.type||ty(file.name)};f.src=URL.createObjectURL(file);F[f.name.toLowerCase()]=f;res()})}
+const idb=()=>new Promise((s,j)=>{const o=indexedDB.open('uidlc',1);o.onupgradeneeded=()=>o.result.createObjectStore('f');o.onsuccess=()=>s(o.result);o.onerror=j});
+async function takeFiles(list){for(const f of list){await addF(f);try{(await idb()).transaction('f','readwrite').objectStore('f').put(f,f.name)}catch(e){}}render();const r=rows.find(x=>x.k===sel);if(r)view(first(r),pg(r));toast(list.length+' file(s) attached')}
+async function loadF(){try{const st=(await idb()).transaction('f').objectStore('f'),a=[];st.openCursor().onsuccess=async e=>{const c=e.target.result;if(c){a.push(c.value);c.continue()}else{for(const f of a)await addF(f);render()}}}catch(e){}}
+// ---- database API (api-server.js): rows, live updates, files ----
+const DEF_API='http://localhost:3001';
+const ls=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
+const apiBase=()=>ls('uidlc_api',DEF_API).replace(/\/+$/,''),apiKey=()=>ls('uidlc_key','');
+const H=()=>Object.assign({Accept:'application/json'},apiKey()?{'x-api-key':apiKey()}:{}),hdr=u=>/\/api\//.test(u)?H():{};
+const base=()=>ls('uidlc_base','')||apiBase()+'/api/media',api=b=>/\/api\/media/.test(b)||/\/webhook(-test)?\//.test(b)||/[?&]name=$/.test(b);
+function mk(b,n){b=b.trim();const e=encodeURIComponent(n);if(api(b))return /[?&]name=$/.test(b)?b+e:b+(b.includes('?')?'&':'?')+'name='+e;if(/dropbox\.com/i.test(b))return b+(b.includes('?')?'&':'?')+'preview='+e;if(/^[a-z]:[\\/]/i.test(b))b='file:///'+b.replace(/\\/g,'/');return b.replace(/\/+$/,'')+'/'+e}
+function mvOpen(t,h){$('#mvt').textContent=t;$('#mvb').innerHTML=h;$('#mvo').hidden=true;$('#mv').classList.add('on')}
+function mvClose(){$('#mv').classList.remove('on');$('#mvb').innerHTML=''}
+function mvShow(f,p){const img=f.type.startsWith('image'),h=p&&!img?'#page='+p:'';$('#mvt').textContent=f.name;$('#mvb').innerHTML=img?`<img src="${f.src}" alt="${esc(f.name)}">`:`<iframe src="${f.src}${h}" title="${esc(f.name)}"></iframe>`;const a=$('#mvo');a.href=f.src+h;a.hidden=false;$('#mv').classList.add('on')}
+async function openF(n,p){let f=F[n.toLowerCase()];
+if(!f){const b=base(),u=mk(b,n);if(!api(b)){window.open(u,'_blank','noopener');return}
+mvOpen(n,'<p class="hint">Loading '+esc(n)+' ...</p>');
+try{const r=await fetch(u,{headers:hdr(u)});if(!r.ok)throw new Error(r.status===401?'wrong API key (Settings)':'the API answered HTTP '+r.status);const bl=await r.blob();await addF(new File([bl],n,{type:ty(n)||bl.type}));f=F[n.toLowerCase()];render()}
+catch(e){$('#mvb').innerHTML='<p class="hint">Could not load '+esc(n)+': '+esc(e.message)+'.<br>Check that api-server.js is running, the API address and key in Settings are right, and the file is in the media folder.</p>';return}}
+mvShow(f,p)}
+$('#mv').onclick=e=>{if(e.target.id==='mv'||e.target.id==='mvx')mvClose()};document.addEventListener('keydown',e=>{if(e.key==='Escape')mvClose()});
+$('#loc').onclick=()=>{const a=prompt('Database API address (where api-server.js runs). Empty = '+DEF_API,ls('uidlc_api',DEF_API));if(a===null)return;
+const k=prompt('API key (printed by api-server.js the first time it starts; also saved in .env as API_KEY)',apiKey());if(k===null)return;
+const v=prompt('Files link (optional). Empty = the files are loaded from the API (the media folder of the PC running api-server.js).\n\n- A Dropbox shared folder link opens in a new tab\n- A website folder: https://.../media',ls('uidlc_base',''));if(v===null)return;
+try{localStorage.setItem('uidlc_api',a.trim());localStorage.setItem('uidlc_key',k.trim());localStorage.setItem('uidlc_base',v.trim())}catch(e){}toast('Settings saved');liveStart()};
+const rd=()=>{const f=$('#ff').value,t=$('#ft').value;fr=f?new Date(f).getTime():NaN;to=t?new Date(t).getTime()+59999:NaN;render()};
+const p2=n=>String(n).padStart(2,'0'),lv=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'T'+p2(d.getHours())+':'+p2(d.getMinutes());
+$('#ff').oninput=$('#ft').oninput=rd;
+$('#f1h').onclick=()=>{$('#ff').value=lv(new Date(Date.now()-3600e3));$('#ft').value='';rd()};
+$('#ftd').onclick=()=>{const n=new Date();n.setHours(0,0,0,0);$('#ff').value=lv(n);$('#ft').value='';rd()};
+$('#fcl').onclick=()=>{$('#ff').value='';$('#ft').value='';rd()};
+// DB is the truth: the list becomes exactly the rows of the database (statuses you set here are kept for rows that stay)
+let seeded=ls('uidlc_seeded','')==='1'; // the very first load only fills the list: nothing is marked New then
+// the database knows the tab of a card (Card Status): after a restart, a new browser or a restore every card is in its tab again. It only FILLS what this browser does not know.
+function applySrv(r){const v=r.srv;if(!v)return;const s=S[r.k]=S[r.k]||{};
+// 'again' = this pair was COMPLETED BEFORE and came again: it is a Workable card (same buttons) that says "Already completed on dd.mm.yyyy".
+// A Completed / Already completed mark of this browser that is OLDER than the new arrival is dropped; one made after the arrival (the card was worked again) stays.
+if(v==='again'){if(!r.prev)return;if((s.st==='done'||s.st==='prev')&&!(s.t&&s.t>=r.srvAt)){delete s.st;delete s.t;r.nw=1}
+if(r.srvAt)r.ts=Math.max(isNaN(r.ts)?0:r.ts,r.srvAt);return}
+if(v==='completed'||v==='already'){const undo=recGet().some(m=>m.st==='undo'&&m.uid===r.uid&&m.lc===r.lc);if(s.st!=='done'&&s.st!=='prev'){if(!undo){s.st=v==='completed'?'done':'prev';s.t=r.srvAt||Date.now()}}else if(r.srvAt)s.t=r.srvAt}
+else if(v==='incorrect'){if(!s.st&&pair(r))s.st='bad'}
+else if(v==='pending'){if(!s.asked&&!pair(r))s.asked=1}}
+function mirror(list){const old=rows,out=[],used=new Set();let a=0,p=0,c=0;
+list.forEach(x=>{const nx=fromRow(x),r=old.find(y=>!used.has(y)&&((nx.rk&&y.rk===nx.rk)||(nx.uid&&y.uid===nx.uid)||(nx.lc&&y.lc===nx.lc)));
+if(r){used.add(r);nx.k=r.k;nx.nw=r.nw;if(pair(nx)&&!pair(r))p++;if(D[r.k]&&(nx.uid!==r.uid||nx.lc!==r.lc))delete D[r.k];
+// an Incorrect card whose UID / LC was corrected (the listener changed the numbers of the same row): the Incorrect mark is dropped, so it comes back to Workable by itself
+if(pair(nx)&&S[r.k]&&S[r.k].st==='bad'&&(nx.uid!==r.uid||nx.lc!==r.lc)){delete S[r.k].st;nx.nw=1;c++}}else{nx.nw=seeded?1:0;nx.k=nx.uid||(nx.lc?'L'+nx.lc:'R'+(nx.rk||Math.random().toString(36).slice(2)));a++}applySrv(nx);out.push(nx)});
+old.forEach(y=>{if(!used.has(y)&&S[y.k]&&(S[y.k].st==='done'||S[y.k].st==='prev'))delete S[y.k]});
+rows=out;if(!seeded){seeded=true;try{localStorage.setItem('uidlc_seeded','1')}catch(e){}}return[a,p,old.length-used.size,c]}
+async function pull(){const r=await fetch(apiBase()+'/api/rows',{headers:H()});
+if(r.status===401)throw new Error('wrong or missing API key (Settings)');
+if(!r.ok){let m='';try{m=(await r.json()).error}catch(e){}throw new Error(m||'the API answered HTTP '+r.status)}
+const j=await r.json();if(!j||!Array.isArray(j.rows))throw new Error('unexpected answer from the API');
+const[a,p,g,c]=mirror(j.rows);save();render();return{n:j.rows.length,a,p,g,c,sig:j.sig}}
+const lvDot=(c,t)=>{const b=$('#lv');b.className=c;b.title=t};
+let live=ls('uidlc_live','1')!=='0',lastSig=null,liveT=null,liveBusy=false;
+async function tick(){if(liveBusy||!live||document.hidden)return;liveBusy=true;
+try{const r=await fetch(apiBase()+'/api/signature',{headers:H()});
+if(r.status===401){lvDot('err','Wrong API key: open Settings');return}
+if(!r.ok){let m='';try{m=(await r.json()).error}catch(e){}lvDot('err',m||'API answered HTTP '+r.status);return}
+const j=await r.json();
+if(j.sig!==lastSig){const first=lastSig===null,res=await pull();lastSig=j.sig;
+toast(first?'Loaded '+res.n+' row(s) from the database':'Live: '+[res.a&&res.a+' new',res.p&&res.p+' now paired',res.g&&res.g+' removed',res.c&&res.c+' corrected: back in Workable'].filter(Boolean).join(', ')||'Live: updated')}
+lvDot('ok','Live: connected to the database');if(outGet().length)flushOut(false);recFlush();if(tab==='rep')repLoad()}
+catch(e){lvDot('err','Cannot reach the API ('+apiBase()+'): is api-server.js running?')}finally{liveBusy=false}}
+function liveStart(){clearInterval(liveT);lastSig=null;
+if(!live){lvDot('off','Live is off: press Sync to load the database');return}
+if(!apiKey()){lvDot('off','Open Settings and paste the API key (printed by api-server.js)');return}
+tick();liveT=setInterval(tick,3000)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+$('#lv').onclick=()=>{live=!live;try{localStorage.setItem('uidlc_live',live?'1':'0')}catch(e){}liveStart();toast(live?'Live is on':'Live is off')};
+$('#syn').onclick=async()=>{const b=$('#syn');b.disabled=true;b.textContent='Syncing...';
+try{if(!apiKey())throw new Error('open Settings and paste the API key');const res=await pull();lastSig=res.sig;toast(res.n+' row(s) from the database: '+res.a+' new, '+res.p+' now paired'+(res.g?', '+res.g+' removed':'')+(res.c?', '+res.c+' corrected: back in Workable':''));if(live)lvDot('ok','Live: connected to the database')}
+catch(e){toast('Sync failed: '+e.message+(/fetch/i.test(e.message)?' (is api-server.js running at '+apiBase()+'?)':''))}
+finally{b.disabled=false;b.textContent='Sync'}};
+// Waiting for pair / Pending / Incorrect: the typed UID + LC are saved in results.csv and the database (POST /api/edit), the card becomes a normal Workable pair
+async function manualDone(k){const r=rows.find(x=>x.k===k);if(!r)return;const d=D[k]||{},g=f=>String(d[f]!=null?d[f]:(r[f]||'')).replace(/\D/g,''),uid=g('uid'),lc=g('lc');
+if(!/^\d{7,10}$/.test(uid)||!/^\d{7,10}$/.test(lc))return toast('Type both numbers first (7-10 digits each): UID '+(uid||'missing')+' / LC '+(lc||'missing'));
+if(uid===lc)return toast('UID and LC cannot be the same number');
+const edit=cat(r)==='work';if(edit&&uid===r.uid&&lc===r.lc){EDIT.delete(k);delete D[k];render();return toast('Nothing changed')}
+if(!apiKey())return toast('Open Settings and paste the API key: the numbers are saved in the database');
+let res,j={};try{res=await fetch(apiBase()+'/api/edit',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify({rk:r.rk||'',ouid:r.uid||'',olc:r.lc||'',uid,lc,mode:edit?'edit':''})})}catch(e){return toast('Not saved: cannot reach the API ('+apiBase()+')')}
+try{j=await res.json()}catch(e){}
+if(!res.ok)return toast('Not saved: '+(j.error||(res.status===401?'wrong API key (Settings)':'the API answered HTTP '+res.status)));
+const s=S[k]=S[k]||{};delete s.st;delete s.asked;r.uid=uid;r.lc=lc;r.rev=false;if(!edit)r.nw=1;delete D[k];EDIT.delete(k);save();render();
+toast((edit?'Updated: UID ':'Completed by hand: UID ')+uid+' / LC '+lc+(edit?'':' is Workable')+(j.dups?' ('+j.dups+' older row(s) with the same number removed, kept in removed-duplicates.csv)':''));
+setTimeout(()=>{pull().catch(()=>{})},400)}
+$('#list').addEventListener('input',e=>{const i=e.target.closest&&e.target.closest('[data-e]');if(!i)return;const row=i.closest('.row');if(!row)return;const v=i.value.replace(/\D/g,'').slice(0,10);if(v!==i.value)i.value=v;(D[row.dataset.k]=D[row.dataset.k]||{})[i.dataset.e]=v;const lb=i.closest('label');if(lb)lb.classList.toggle('miss',!v)});
+$('#list').addEventListener('keydown',e=>{const i=e.target.closest&&e.target.closest('[data-e]');if(!i)return;const row=i.closest('.row');if(!row)return;if(e.key==='Escape'&&EDIT.has(row.dataset.k)){EDIT.delete(row.dataset.k);delete D[row.dataset.k];render();return}if(e.key!=='Enter')return;e.preventDefault();manualDone(row.dataset.k)});
+$('#list').onclick=e=>{const row=e.target.closest('.row');if(!row)return;if(e.target.closest('[data-e],label.pp'))return;const k=row.dataset.k,a=e.target.closest('[data-a]'),c=e.target.closest('[data-c]'),o=e.target.closest('[data-o]'),og=e.target.closest('[data-og]');if(e.target.closest('[data-x]'))return clearPair(k);if(a&&/^lookup(lc|uid)$/.test(a.dataset.a))return lookupNow(k,a.dataset.a.slice(6));if(a)return a.dataset.a==='manual'||a.dataset.a==='save'?manualDone(k):act(k,a.dataset.a);if(c)cp(c.dataset.c);sel=k;const rr=rows.find(x=>x.k===k);if(selected.has(k))selected.delete(k);else selected.add(k);if(rr&&rr.nw)rr.nw=0;save();render();if(o)return openF(o.dataset.o,o.dataset.p);if(og){const f=F[og.dataset.og.toLowerCase()];return f?mvShow(f,og.dataset.p):toast('Saved before file names were recorded: run backfill-media.js and import results-with-files.csv (new uploads link by themselves).')}const r=rows.find(x=>x.k===k);if(r)view(first(r),pg(r))};
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;q='';$('#q').value='';render()}};
+$('#repbtn').onclick=()=>{tab='rep';q='';$('#q').value='';render();repLoad()};
+// Backup: the listener writes backup-sheet\UID-LC-Backup.xlsx (+ backup-data.json) right now
+$('#bkbtn').onclick=async()=>{const b=$('#bkbtn');if(b.disabled)return;if(!apiKey())return toast('Open Settings and paste the API key first');
+b.disabled=true;const old=b.textContent;b.textContent='Saving ...';
+try{await recFlush();for(let i=0;i<30&&recBusy;i++)await new Promise(r=>setTimeout(r,100)); // completions not yet sent to the Reports go first
+const r=await fetch(apiBase()+'/api/backup-now',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H()),body:'{}'});let j={};try{j=await r.json()}catch(e){}
+if(!r.ok)throw new Error(r.status===401?'wrong API key (Settings)':(j.error||'the API answered HTTP '+r.status));
+const t=j.tabs||{},sum=j.active+' active card(s): '+t.workable+' Workable, '+t.waiting+' Waiting, '+t.pending+' Pending, '+t.incorrect+' Incorrect, '+t.completed+' Completed';
+const at=new Date(j.savedAt).toLocaleTimeString('en-GB');
+if(j.dbError)toast('Database not reachable ('+j.dbError+'): the sheet was written from the last backup ('+at+')');
+else if(j.xlsx==='busy')toast('Saved in backup-data.json, but UID-LC-Backup.xlsx is open in Excel: close it and press Backup again');
+else if(j.xlsx==='nolib')toast('Saved in backup-data.json. For the Excel sheet run: npm install exceljs');
+else if(j.xlsx==='error')toast('Saved in backup-data.json, but the Excel sheet could not be written (see the listener window)');
+else toast('Backup saved at '+at+(j.archived?': '+j.archived+' completed card(s) moved to the Reports (under their company, with the date)':'')+'. '+sum+'. File: '+j.file);
+if(j.archived){try{await pull()}catch(e){}REP=null;if(tab==='rep')repLoad()}
+b.title='Last backup '+at+' - '+sum+' - '+j.file}
+catch(e){toast('Backup not saved: '+e.message)}
+finally{b.disabled=false;b.textContent=old}};
+$('#q').oninput=e=>{q=e.target.value.trim().toLowerCase();render()};
+$('#files').onclick=e=>{const b=e.target.closest('[data-f]');if(b)view(b.dataset.f)};
+$('#imp').onclick=()=>$('#csv').click();$('#att').onclick=()=>$('#fi').click();
+$('#csv').onchange=async e=>{const f=e.target.files[0];if(!f)return;const[a,p]=merge(fromCSV(await f.text()));save();render();if(live){live=false;try{localStorage.setItem('uidlc_live','0')}catch(x){}liveStart();toast(a+' new, '+p+' now paired. Live is paused so the imported rows stay.')}else toast(a+' new, '+p+' now paired');e.target.value=''};
+$('#fi').onchange=e=>takeFiles([...e.target.files]);
+const dz=$('aside');dz.ondragover=e=>e.preventDefault();dz.ondrop=e=>{e.preventDefault();takeFiles([...e.dataTransfer.files])};
+if(!rows.length){merge(fromCSV($('#seed').textContent));save()}
+async function repLoad(){if(!apiKey()){repErr='Open Settings and paste the API key';if(tab==='rep')render();return}
+try{const r=await fetch(apiBase()+'/api/report',{headers:H()});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(r.status===401?'wrong API key (Settings)':(j.error||'the API answered HTTP '+r.status));REP=j;repErr=''}catch(e){repErr=e.message}
+if(tab==='rep')render()}
+let EXP=new Set();const dtx=v=>{const d=new Date(v);return isNaN(d)?'':d.toLocaleString('en-GB')};
+// ---- Reports: ONE BLOCK PER DAY (today first): how many pairs were completed that day, and under each company the pairs completed ----
+let EXD=new Map(); // day -> open (true) / closed (false); today is open until you close it, the other days are closed until you open them
+const p2d=n=>String(n).padStart(2,'0'),dkey=d=>d.getFullYear()+'-'+p2d(d.getMonth()+1)+'-'+p2d(d.getDate()),dmyD=d=>p2d(d.getDate())+'.'+p2d(d.getMonth()+1)+'.'+d.getFullYear(),hmD=d=>p2d(d.getHours())+':'+p2d(d.getMinutes());
+function dayLabel(k){const a=k.split('-').map(Number),d=new Date(a[0],a[1]-1,a[2]),n=new Date(),wd=d.toLocaleDateString('en-GB',{weekday:'long'}),pre=k===dkey(n)?'Today, ':k===dkey(new Date(n.getFullYear(),n.getMonth(),n.getDate()-1))?'Yesterday, ':'';return pre+wd+' '+dmyD(d)}
+const pairsW=n=>n+(n===1?' pair':' pairs'),splitW=(c,a)=>'('+c+' Completed'+(a?' \u00b7 '+a+' Already completed':'')+')';
+function repDays(){const nm={};(REP.rows||[]).forEach(x=>{nm[x.key]=x.name||''});const days={};
+Object.keys(REP.items||{}).forEach(key=>(REP.items[key]||[]).forEach(i=>{const d=new Date(i.at);if(isNaN(d))return;const k=dkey(d),D=days[k]||(days[k]={k:k,total:0,completed:0,already:0,co:{}}),C=D.co[key]||(D.co[key]={key:key,name:key==='OTHERS'?'Others':(nm[key]||key),pairs:[],completed:0,already:0}),al=i.status==='already';
+C.pairs.push({uid:i.uid,lc:i.lc,already:al,t:d.getTime()});if(al){C.already++;D.already++}else{C.completed++;D.completed++}D.total++}));
+const tk=dkey(new Date());if(!days[tk])days[tk]={k:tk,total:0,completed:0,already:0,co:{}};
+return Object.values(days).sort((a,b)=>a.k<b.k?1:-1).map(D=>{D.list=Object.values(D.co).sort((a,b)=>(a.key==='OTHERS')-(b.key==='OTHERS')||b.pairs.length-a.pairs.length||a.name.localeCompare(b.name));D.list.forEach(C=>C.pairs.sort((a,b)=>b.t-a.t));return D})}
+function repHtml(){if(!REP)return'<p class="empty">'+esc(repErr||'Loading the report ...')+'</p>';
+const T=REP.total,ym=REP.month.split('-'),mn=new Date(+ym[0],+ym[1]-1,1).toLocaleString(undefined,{month:'long',year:'numeric'}),days=repDays(),tk=dkey(new Date());
+const L=REP.rows.slice().sort((a,b)=>(a.key==='OTHERS')-(b.key==='OTHERS')||b.total-a.total);
+const dayHtml=D=>{const open=EXD.has(D.k)?EXD.get(D.k):D.k===tk;
+return`<section class="dayrep${D.k===tk?' today':''}"><button class="dayh" data-dx="${D.k}" aria-expanded="${open}" title="${open?'Hide':'Show'} this day"><span class="car">${open?'\u25B2':'\u25BC'}</span><b class="dl">${esc(dayLabel(D.k))}</b><span class="dn"><b>${D.total}</b> ${D.total===1?'pair':'pairs'} completed</span><span class="ds">${esc(D.total?splitW(D.completed,D.already):'')}</span><span class="dc">${D.list.length} ${D.list.length===1?'company':'companies'}</span></button>`
++(open?(D.total?D.list.map(C=>`<div class="coblk"><div class="coh"><b>${esc(C.name)}</b><span>${pairsW(C.pairs.length)}</span><small>${esc(splitW(C.completed,C.already))}</small></div><table class="mini"><thead><tr><th>UID</th><th>LC</th><th>Status</th><th>Time</th></tr></thead><tbody>${C.pairs.map(i=>`<tr><td>${esc(i.uid)}</td><td>${esc(i.lc)}</td><td>${i.already?'Already completed':'Completed'}</td><td>${esc(hmD(new Date(i.t)))}</td></tr>`).join('')}</tbody></table></div>`).join(''):`<p class="hint dnone">${D.k===tk?'Nothing completed yet today.':'Nothing completed.'}</p>`):'')+'</section>'};
+return`<div class="rep"><div style="display:flex;align-items:center;margin-bottom:8px"><h2 style="margin:0">Work done in ${esc(mn)}</h2><button class="clr" data-rc="1" title="Remove every number from the database and this browser">Clear</button><button class="clr" data-rp="1" style="margin-left:6px" title="Empty the report records and the archive of removed rows in the database to free storage">Clean storage</button></div>${repErr?`<p class="hint">${esc(repErr)}</p>`:''}<p class="hint monthsum">${esc(mn)} so far: <b>${T.total}</b> ${T.total===1?'pair':'pairs'} ${esc(splitW(T.completed,T.already))} on ${days.filter(d=>d.total).length} day(s).</p>${days.map(dayHtml).join('')}<details class="mbc"><summary>${esc(mn)} by company</summary><table><thead><tr><th>Company</th><th>Completed</th><th>Already completed</th><th>Total</th></tr></thead><tbody>${L.filter(x=>x.total||x.key!=='OTHERS').map(x=>`<tr><td>${esc(x.name||'Others')}</td><td>${x.completed}</td><td>${x.already}</td><td>${x.total}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total work</td><td>${T.completed}</td><td>${T.already}</td><td>${T.total}</td></tr></tfoot></table></details><p class="hint">Each day lists the pairs completed that day under their company (rows without a company are under Others). A pair that is completed again later is shown on the new day. When a month ends, its records are saved in the backup folder (reports_YYYY-MM.csv) and removed from this report.${REP.backups&&REP.backups.length?' Backups so far: '+esc(REP.backups.join(', '))+'.':''}</p></div>`}
+
+// ---- Clear: removes the pair from results.csv + the database through the listener (POST /api/clear) ----
+async function clearPair(k){const r=rows.find(x=>x.k===k);if(!r)return;
+const ref=(r.uid?'UID '+r.uid:'')+(r.uid&&r.lc?' / ':'')+(r.lc?'LC '+r.lc:'');
+if(!confirm('Clear '+(ref||'this card (no UID / LC yet)')+'?\n\nIt is removed from results.csv and from the database (a copy is kept in cleared-rows.csv).'))return;
+if(!apiKey()){toast('Open Settings and paste the API key first');return}
+try{let x;try{x=await fetch(apiBase()+'/api/clear',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify({uid:r.uid||'',lc:r.lc||'',rk:!r.uid&&!r.lc?(r.rk||''):''})})}catch(e){throw new Error('cannot reach the API ('+apiBase()+')')}
+let j={};try{j=await x.json()}catch(e){}
+if(!x.ok)throw new Error(x.status===401?'wrong API key (Settings)':(j.error||'the API answered HTTP '+x.status));
+rows=rows.filter(y=>y.k!==k);delete S[k];selected.delete(k);if(sel===k){sel=null;$('#view').innerHTML=''}save();render();toast('Cleared '+(ref||'the card'))}
+catch(e){toast('Not cleared: '+e.message)}}
+// ---- Passport: typed on the card, saved with POST /api/passport (results.csv + database) when you press Enter or leave the box ----
+function savePassport(k){const r=rows.find(x=>x.k===k);if(!r)return Promise.resolve(false);
+const d=D[k]&&D[k].pp!=null?D[k].pp:null;if(d==null||d===(r.pp||'')){if(D[k])delete D[k].pp;return Promise.resolve(true)}
+if(d.length<6||d.length>12){toast('A passport number has 6-12 letters / digits');return Promise.resolve(false)}
+if(!apiKey()){toast('Open Settings and paste the API key first');return Promise.resolve(false)}
+const p=(async()=>{let res,j={};
+try{res=await fetch(apiBase()+'/api/passport',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify({rk:r.rk,passport:d})})}catch(e){toast('Passport not saved: cannot reach the API ('+apiBase()+')');return false}
+try{j=await res.json()}catch(e){}
+if(!res.ok){toast('Passport not saved: '+(j.error||(res.status===401?'wrong API key (Settings)':'the API answered HTTP '+res.status)));return false}
+r.pp=j.passport||d;if(D[k])delete D[k].pp;save();render();toast(j.changed?'Passport saved: '+r.pp:'Passport unchanged');setTimeout(()=>{pull().catch(()=>{})},400);return true})();
+PPQ.set(k,p);p.finally(()=>{if(PPQ.get(k)===p)PPQ.delete(k)});return p}
+$('#list').addEventListener('input',e=>{const i=e.target.closest&&e.target.closest('[data-pp]');if(!i)return;const row=i.closest('.row');if(!row)return;
+const v=i.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);if(v!==i.value)i.value=v;(D[row.dataset.k]=D[row.dataset.k]||{}).pp=v;
+const lb=i.closest('label'),r=rows.find(x=>x.k===row.dataset.k);if(lb){lb.classList.toggle('miss',!v);lb.classList.toggle('dirty',v!==((r&&r.pp)||''))}});
+$('#list').addEventListener('keydown',e=>{const i=e.target.closest&&e.target.closest('[data-pp]');if(!i)return;const row=i.closest('.row');if(!row)return;
+if(e.key==='Enter'){e.preventDefault();i.blur();return}   // leaving the box saves it (change event below)
+if(e.key==='Escape'){const k=row.dataset.k;if(D[k])delete D[k].pp;render()}});
+$('#list').addEventListener('change',e=>{const i=e.target.closest&&e.target.closest('[data-pp]');if(!i)return;const row=i.closest('.row');if(row)savePassport(row.dataset.k)});
+
+// ---- Lookup UID: opens the GDRFA website in its own tab with the form filled in (by the userscript gdrfa-autofill.user.js, installed once in the browser).
+// No API, no wa-listener.js and no automatic lookup: you tick "I'm not a robot", press Submit, and the UID comes back into this card. ----
+const GDRFA_URL='https://gdrfad.gov.ae/en/unified-number-inquiry-service',GDRFA_ORIGIN='https://gdrfad.gov.ae';
+function openGdrfa(k){const r=rows.find(x=>x.k===k);if(!r)return;
+const pp=String(D[k]&&D[k].pp!=null?D[k].pp:(r.pp||'')).replace(/\s/g,'').toUpperCase();
+if(!pp){toast('Type the passport number first, then press Lookup UID');const el=[...document.querySelectorAll('#list .row')].find(x=>x.dataset.k===k),i=el&&el.querySelector('[data-pp]');if(i)i.focus();return}
+// the details travel after the "#" of the address: that part is never sent to any server
+const job={v:1,rk:r.rk||'',k,pp,nat:r.nat||'',dob:r.dob||'',g:''};let h='';
+try{h=btoa(unescape(encodeURIComponent(JSON.stringify(job)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}catch(e){}
+const w=window.open(GDRFA_URL+'#sysmd='+h,'sysmd_gdrfa');   // the same tab is used again for the next card
+if(!w)return toast('The browser blocked the new tab: allow pop-ups for this page, then press Lookup UID again');
+try{w.focus()}catch(e){}
+const miss=[!job.nat&&'nationality',!job.dob&&'date of birth'].filter(Boolean);
+if(miss.length&&apiKey())pull().catch(()=>{});   // an older copy of the card may simply not have them yet: the next click will
+let us=false;try{us=localStorage.getItem('uidlc_gx_us')==='1'}catch(e){}
+toast((miss.length?'GDRFA opened, but this card has no '+miss.join(' / ')+': fill that in on the page'+(apiKey()?' (the card was refreshed, a second click may have it)':'')+'. ':'GDRFA opened: ')+(us?'tick \u201cI\u2019m not a robot\u201d and press Submit. The UID comes back into this card.':'if the form stays empty, install gdrfa-autofill.user.js in Tampermonkey first.'));
+// a passport typed a moment ago is also saved in the database (needs the API; the GDRFA page does not)
+if(apiKey()&&r.rk&&(PPQ.has(k)||(D[k]&&D[k].pp!=null&&D[k].pp!==(r.pp||''))))Promise.resolve(PPQ.has(k)?PPQ.get(k):savePassport(k)).catch(()=>{})}
+// answers from the GDRFA tab: "ready" = the userscript is installed; "uid" = the Unified Number found, typed into the card (you still press Completed)
+window.addEventListener('message',e=>{if(e.origin!==GDRFA_ORIGIN&&e.origin!==MOHRE_ORIGIN)return;const m=e.data;if(!m||typeof m!=='object')return;
+if(m.sysmd==='ready'){try{localStorage.setItem(e.origin===MOHRE_ORIGIN?'uidlc_mx_us':'uidlc_gx_us','1')}catch(_){}return}
+// "lc" from the MOHRE tab = the Card Number found, typed into the card (you still press Completed)
+if(e.origin===MOHRE_ORIGIN){if(m.sysmd!=='lc'||!/^\d{7,10}$/.test(String(m.lc)))return;
+const r=rows.find(x=>(m.rk&&x.rk===m.rk)||(m.k&&x.k===m.k));
+if(!r)return toast('LC '+m.lc+' found on MOHRE, but its card is not in this list: press Sync, then type it in');
+(D[r.k]=D[r.k]||{}).lc=String(m.lc);render();
+toast('LC '+m.lc+' from MOHRE is typed into the card'+(r.uid?'. Press Completed to save it.':'. Add the UID, then press Completed.'));return}
+if(m.sysmd!=='uid'||!/^\d{7,9}$/.test(String(m.uid)))return;
+const r=rows.find(x=>(m.rk&&x.rk===m.rk)||(m.k&&x.k===m.k));
+if(!r)return toast('UID '+m.uid+' found on GDRFA, but its card is not in this list: press Sync, then type it in');
+(D[r.k]=D[r.k]||{}).uid=String(m.uid);render();
+toast('UID '+m.uid+' from GDRFA is typed into the card'+(r.lc?'. Press Completed to save it.':'. Add the LC, then press Completed.'))});
+
+// ---- Lookup LC: opens the MOHRE website in its own tab with the form filled in (by the userscript mohre-autofill.user.js, installed once in the browser).
+// No API and no wa-listener.js needed: you check the form, press Submit, and the LC (Card Number) comes back into this card. ----
+const MOHRE_URL='https://mobile.mohre.gov.ae/Mob_Mol/MolWeb/TransactionEntry.aspx?Service_Code=1005&lang=en',MOHRE_ORIGIN='https://mobile.mohre.gov.ae';
+function openMohre(k){const r=rows.find(x=>x.k===k);if(!r)return;
+const pp=String(D[k]&&D[k].pp!=null?D[k].pp:(r.pp||'')).replace(/\s/g,'').toUpperCase();
+if(!pp){toast('Type the passport number first, then press Lookup LC');const el=[...document.querySelectorAll('#list .row')].find(x=>x.dataset.k===k),i=el&&el.querySelector('[data-pp]');if(i)i.focus();return}
+// the details travel after the "#" of the address: that part is never sent to any server (t = makes every click a new job for the MOHRE tab)
+const job={v:1,rk:r.rk||'',k,pp,nat:r.nat||'',dob:r.dob||'',t:Date.now(),o:location.origin};let h='';
+try{h=btoa(unescape(encodeURIComponent(JSON.stringify(job)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}catch(e){}
+const w=window.open(MOHRE_URL+'#sysmd='+h,'sysmd_mohre');   // the same tab is used again for the next card
+if(!w)return toast('The browser blocked the new tab: allow pop-ups for this page, then press Lookup LC again');
+try{w.focus()}catch(e){}
+const miss=[!job.nat&&'nationality',!job.dob&&'date of birth'].filter(Boolean);
+if(miss.length&&apiKey())pull().catch(()=>{});   // an older copy of the card may simply not have them yet: the next click will
+let us=false;try{us=localStorage.getItem('uidlc_mx_us')==='1'}catch(e){}
+toast((miss.length?'MOHRE opened, but this card has no '+miss.join(' / ')+': fill that in on the page'+(apiKey()?' (the card was refreshed, a second click may have it)':'')+'. ':'MOHRE opened: ')+(us?'check the form and press Submit. The LC comes back into this card.':'if the form stays empty, install mohre-autofill.user.js in Tampermonkey first.'));
+// a passport typed a moment ago is also saved in the database (needs the API; the MOHRE page does not)
+if(apiKey()&&r.rk&&(PPQ.has(k)||(D[k]&&D[k].pp!=null&&D[k].pp!==(r.pp||''))))Promise.resolve(PPQ.has(k)?PPQ.get(k):savePassport(k)).catch(()=>{})}
+
+// ---- Lookup LC (MOHRE): asks the listener to search again for this card (POST /api/lookup); then watches GET /api/lookup-state until it is finished ----
+let lkT=null,lkBusy=false;
+async function lookupNow(k,kind){if(kind==='uid')return openGdrfa(k);if(kind==='lc')return openMohre(k);const r=rows.find(x=>x.k===k);if(!r)return;const L=kind==='lc'?'LC':'UID';
+if(!apiKey())return toast('Open Settings and paste the API key first');
+if(!r.rk)return toast('This card has no database key yet: press Sync first');
+const key=r.rk+'|'+kind;if(LK[key])return;
+if(!(D[k]&&D[k].pp!=null?D[k].pp:(r.pp||''))){toast('Type the passport number first, then press Lookup '+L);const el=[...document.querySelectorAll('#list .row')].find(x=>x.dataset.k===k),i=el&&el.querySelector('[data-pp]');if(i)i.focus();return}
+// a passport typed a moment ago is saved first, so the lookup uses it
+if(PPQ.has(k)){if(!await PPQ.get(k))return}else if(D[k]&&D[k].pp!=null&&D[k].pp!==(r.pp||'')){if(!await savePassport(k))return}
+LK[key]=Date.now();render();
+let res,j={};
+try{res=await fetch(apiBase()+'/api/lookup',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify({rk:r.rk,kind})})}catch(e){delete LK[key];render();return toast('Lookup not started: cannot reach the API ('+apiBase()+')')}
+try{j=await res.json()}catch(e){}
+if(!res.ok){delete LK[key];render();return toast('Lookup not started: '+(j.error||(res.status===401?'wrong API key (Settings)':'the API answered HTTP '+res.status)))}
+if(j.found){delete LK[key];render();toast(L+' '+j.found+' found in the '+(j.from||'saved files'));setTimeout(()=>{pull().catch(()=>{})},400);return}
+toast(j.running?'A lookup is already running for this card':kind==='lc'?'Looking up the LC on MOHRE (10-30 seconds) ...':'Looking up the UID on GDRFA: when its Chrome window comes to the front, tick "I\u2019m not a robot" there (or use the Security check button if it appears)');
+lkStart()}
+function lkStart(){if(!lkT)lkT=setInterval(lkPoll,2000);lkPoll()}
+async function lkPoll(){if(lkBusy)return;const keys=Object.keys(LK);if(!keys.length){clearInterval(lkT);lkT=null;return}lkBusy=true;
+try{const x=await fetch(apiBase()+'/api/lookup-state',{headers:H(),cache:'no-store'});if(!x.ok)return;const j=await x.json(),run=new Set((j.running||[]).map(m=>m.rk+'|'+m.kind));let any=false;
+keys.forEach(key=>{if(run.has(key)&&Date.now()-LK[key]<30*60e3)return;const w=(j.last||{})[key],L=key.split('|')[1]==='uid'?'UID':'LC';delete LK[key];any=true;
+toast(w?(w.found?L+' '+w.found+' found'+(w.why?' ('+w.why+')':''):'No '+L+' found: '+(w.why||'no result')):'The '+L+' lookup ended without an answer: look at the listener window')});
+if(any){render();pull().catch(()=>{})}}
+catch(e){/* the API is not reachable for a moment: keep waiting */}finally{lkBusy=false}}
+// lookups already running (started by a message that just arrived, or before this page was reloaded) show as busy too
+async function adoptLookups(){if(!apiKey())return;try{const x=await fetch(apiBase()+'/api/lookup-state',{headers:H(),cache:'no-store'});if(!x.ok)return;const j=await x.json();let n=0;(j.running||[]).forEach(m=>{if(!LK[m.rk+'|'+m.kind]){LK[m.rk+'|'+m.kind]=Date.now();n++}});if(n){render();lkStart()}}catch(e){}}
+// ---- Mobile numbers: a number that came on its own has its own area (not a UID / LC card). OTP button = asks for the code in the group; OTPs received appear under the number (max 6) ----
+function numOnly(r){return !!(r.mob&&!r.uid&&!r.lc&&!r.pp)}
+let NQ={};try{NQ=JSON.parse(localStorage.getItem('uidlc_nq')||'{}')}catch(e){}
+function drawNums(){const el=$('#nums');if(!el)return;const L=rows.filter(r=>r.mob).sort((a,b)=>tv(b)-tv(a)||rows.indexOf(a)-rows.indexOf(b));
+const hm=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+const h=`<div class="nh"><h2 style="margin:0">Mobile numbers</h2><span class="pill">${L.length}</span></div><div class="nb">${L.map(r=>{const o=(r.otps||[]).slice(-6);
+return`<div class="nm"><div class="t"><button class="num" data-cp="${esc(r.mob)}" title="Copy the number">${esc(r.mob)}</button><button class="otpb" data-otp="${esc(r.mob)}" title="Replies &quot;OTP needed&quot; to the message that had this number (if that message is not known, posts &quot;${esc(r.mob)} - OTP needed&quot;)">OTP</button><button class="exb otpb" data-ex="${esc(r.mob)}" title="Replies &quot;Number already Exist&quot; to the message that had this number, then removes it from this list, results.csv and the database">Exist</button><button class="clr" data-nclr="${esc(r.mob)}" title="Clear this number from the website, results.csv and the database">Clear</button></div><small>${esc(r.dt)}${r.uid||r.lc?' | '+esc(r.uid?'UID '+r.uid:'LC '+r.lc):''}${NQ[r.mob]?' | OTP asked '+hm(NQ[r.mob]):''}</small>${o.length?`<div class="ot">${o.map(c=>`<button class="oc" data-cp="${esc(c)}" title="Copy the OTP">${esc(c)}</button>`).join('')}</div>`:''}</div>`}).join('')||'<p class="empty">No mobile numbers received yet.</p><button class="otpb need" data-need="1" title="Posts &quot;Need a Number&quot; in the WhatsApp group">Need a number</button>'+(NQ._need?'<small style="margin-left:8px;color:var(--mut)">asked '+hm(NQ._need)+'</small>':'')}</div>`;
+if(el._h!==h){el._h=h;el.innerHTML=h}}
+async function askOtp(m,b){if(!apiKey()){toast('Open Settings and paste the API key first');return}
+b.disabled=true;
+try{let x;try{x=await fetch(apiBase()+'/api/otp-request',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify({mobile:m})})}catch(e){throw new Error('cannot reach the API ('+apiBase()+')')}
+let j={};try{j=await x.json()}catch(e){}
+if(!x.ok)throw new Error(x.status===401?'wrong API key (Settings)':(j.error||'the API answered HTTP '+x.status));
+NQ[m]=Date.now();try{localStorage.setItem('uidlc_nq',JSON.stringify(NQ))}catch(e){}
+toast(j.quoted?'Replied "OTP needed" to the message of '+m:'Sent to the group: '+m+' - OTP needed');drawNums()}
+catch(e){toast('Not sent: '+e.message)}finally{b.disabled=false}}
+async function clearNum(m){if(!confirm('Clear '+m+'?\n\nThe number and its OTPs are removed from the website, results.csv and the database (a copy is kept in cleared-rows.csv). A row that also has a UID / LC stays and only loses the number.'))return;
+if(!apiKey()){toast('Open Settings and paste the API key first');return}
+try{let x;try{x=await fetch(apiBase()+'/api/clear',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify({mobile:m})})}catch(e){throw new Error('cannot reach the API ('+apiBase()+')')}
+let j={};try{j=await x.json()}catch(e){}
+if(!x.ok)throw new Error(x.status===401?'wrong API key (Settings)':(j.error||'the API answered HTTP '+x.status));
+rows=rows.filter(r=>{if(r.mob!==m)return true;if(r.uid||r.lc){r.mob='';r.otps=[];return true}delete S[r.k];selected.delete(r.k);return false});
+delete NQ[m];try{localStorage.setItem('uidlc_nq',JSON.stringify(NQ))}catch(e){}
+save();render();toast('Cleared '+m)}
+catch(e){toast('Not cleared: '+e.message)}}
+// "Need a number": nothing in the list -> asks the group for one
+async function needNumber(b){if(!apiKey()){toast('Open Settings and paste the API key first');return}
+b.disabled=true;
+try{let x;try{x=await fetch(apiBase()+'/api/need-number',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H()),body:'{}'})}catch(e){throw new Error('cannot reach the API ('+apiBase()+')')}
+let j={};try{j=await x.json()}catch(e){}
+if(!x.ok)throw new Error(x.status===401?'wrong API key (Settings)':(j.error||'the API answered HTTP '+x.status));
+NQ._need=Date.now();try{localStorage.setItem('uidlc_nq',JSON.stringify(NQ))}catch(e){}
+toast('Sent to the group: Need a Number');drawNums()}
+catch(e){toast('Not sent: '+e.message)}finally{b.disabled=false}}
+// "Exist": replies "Number already Exist" to the message of this number; the number leaves the list only after WhatsApp accepted the message
+async function existNum(m,b){if(!confirm('Reply "Number already Exist" for '+m+' in the group and remove it from the list?\n\nThe number is also removed from results.csv and the database (a copy is kept in cleared-rows.csv).'))return;
+if(!apiKey()){toast('Open Settings and paste the API key first');return}
+b.disabled=true;
+try{let x;try{x=await fetch(apiBase()+'/api/number-exists',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify({mobile:m})})}catch(e){throw new Error('cannot reach the API ('+apiBase()+')')}
+let j={};try{j=await x.json()}catch(e){}
+if(!x.ok)throw new Error(x.status===401?'wrong API key (Settings)':(j.error||'the API answered HTTP '+x.status));
+rows=rows.filter(r=>{if(r.mob!==m)return true;if(r.uid||r.lc){r.mob='';r.otps=[];return true}delete S[r.k];selected.delete(r.k);return false});
+delete NQ[m];try{localStorage.setItem('uidlc_nq',JSON.stringify(NQ))}catch(e){}
+save();render();toast(j.quoted?'Replied "Number already Exist" to the message of '+m+' - number cleared':'Sent to the group: '+m+' - Number already Exist - number cleared')}
+catch(e){toast('Not sent, the number stays: '+e.message);b.disabled=false}}
+$('#nums').onclick=e=>{const o=e.target.closest('[data-otp]'),c=e.target.closest('[data-nclr]'),x=e.target.closest('[data-ex]'),nd=e.target.closest('[data-need]'),p=e.target.closest('[data-cp]');if(o)return askOtp(o.dataset.otp,o);if(x)return existNum(x.dataset.ex,x);if(nd)return needNumber(nd);if(c)return clearNum(c.dataset.nclr);if(p)cp(p.dataset.cp)};
+$('#seen').onclick=()=>{rows.forEach(r=>{r.nw=0});save();render()};
+// ---- Reports > Clear: deletes every number in the database (and, if you say so, the backup files) and the unsent ones in this browser ----
+async function clearReport(){
+if(!confirm('Clear the Reports?\n\nEvery number is removed from the database and from this browser. This cannot be undone.'))return;
+const bk=confirm('Also delete the saved monthly backup files (reports_YYYY-MM.csv in the backup folder)?\n\nOK = delete them too\nCancel = keep the backup files');
+if(!apiKey()){toast('Open Settings and paste the API key first');return}
+recHold=true;
+try{for(let i=0;i<30&&recBusy;i++)await new Promise(r=>setTimeout(r,100));
+let x;try{x=await fetch(apiBase()+'/api/report-clear',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify({backups:bk})})}catch(e){throw new Error('cannot reach the API ('+apiBase()+')')}
+let j={};try{j=await x.json()}catch(e){}
+if(!x.ok)throw new Error(x.status===401?'wrong API key (Settings)':(j.error||'the API answered HTTP '+x.status));
+recSet([]);REP=null;repErr='';await repLoad();toast('Reports cleared'+(bk?' (backup files deleted too)':' (backup files kept)'))}
+catch(e){toast('Not cleared: '+e.message)}finally{recHold=false}}
+$('#list').addEventListener('click',e=>{const dx=e.target.closest('[data-dx]');if(dx){const k=dx.dataset.dx,cur=EXD.has(k)?EXD.get(k):k===dkey(new Date());EXD.set(k,!cur);render();return}const ex=e.target.closest('[data-ex]');if(ex){const k=ex.dataset.ex;EXP.has(k)?EXP.delete(k):EXP.add(k);render();return}if(e.target.closest('[data-rc]'))clearReport();if(e.target.closest('[data-rp]'))purgeStorage()});
+// ---- Clean storage: empties wa_completions + wa_employees_removed in the database (live rows are never touched) ----
+async function purgeStorage(){
+if(!confirm('Clean the database storage?\n\nThis EMPTIES the table of report records (wa_completions) and the archive of removed rows (wa_employees_removed). It cannot be undone.\nYour live rows (wa_employees) and results.csv are not touched.'))return;
+const fl=confirm('Also delete the copies kept next to results.csv (removed-duplicates.csv and cleared-rows.csv)?\n\nOK = delete them too\nCancel = keep them');
+if(!apiKey()){toast('Open Settings and paste the API key first');return}
+recHold=true;
+try{for(let i=0;i<30&&recBusy;i++)await new Promise(r=>setTimeout(r,100));
+let x;try{x=await fetch(apiBase()+'/api/purge',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify({completions:true,removed:true,files:fl})})}catch(e){throw new Error('cannot reach the API ('+apiBase()+')')}
+let j={};try{j=await x.json()}catch(e){}
+if(!x.ok)throw new Error(x.status===401?'wrong API key (Settings)':(j.error||'the API answered HTTP '+x.status));
+recSet([]);REP=null;repErr='';await repLoad();toast('Storage cleaned: '+j.completions+' report record(s) and '+j.removed+' archived row(s) deleted'+(fl?', '+j.files+' file(s) deleted':''))}
+catch(e){toast('Not cleaned: '+e.message)}finally{recHold=false}}
+render();loadF();liveStart();flushOut(false);setTimeout(adoptLookups,1500);
+</script>
+<script>
+/* GDRFA security check. The listener fills the GDRFA page in a BACKGROUND Chrome and waits for a person; the person completes
+   the "I'm not a robot" check HERE: this window shows a live picture of that page, a click on the picture is sent to the page.
+   (api-server.js: GET /api/gdrfa/state, GET /api/gdrfa/frame, POST /api/gdrfa/input - same API key as the rest of the website.)
+   Optional newer fields of /api/gdrfa/state: actions ['submit','back'] (shows the Submit / Back to form buttons; they send {type:'submit'} / {type:'back'}),
+   attempt, maxAttempts, answer (the site's Not Found text while it is showing), retried (the script went back to the form after a Not Found). */
+(function(){try{
+const T0=document.title,g={st:null,seen:0,open:false,loop:0,vw:800,vh:800,end:0,boost:0,urls:[]};
+const im=$('#gxi');
+im.onload=()=>{while(g.urls.length>1)URL.revokeObjectURL(g.urls.shift())};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function send(b){
+  try{const r=await fetch(apiBase()+'/api/gdrfa/input',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H()),body:JSON.stringify(b)});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.ok)toast(j.error?('Not done: '+j.error):('The page did not take that (HTTP '+r.status+')'));
+    g.boost=Date.now()+3000;setTimeout(poll,400);return j}
+  catch(e){toast('Cannot reach the API ('+apiBase()+')');return{}}}
+function draw(){
+  const s=g.st;if(!s||!s.waiting)return;
+  $('#gxwho').textContent=s.passport+(s.nationality?'  \u00b7  '+s.nationality:'');
+  let m,c='';
+  if(s.note){m=s.note;c='warn'}
+  else if(s.answer){m='The site answered: \u201c'+s.answer+'\u201d. Check the details in the picture, then press Submit again (or Back to form).';c='warn'}
+  else if(s.submitted){m='Submit was pressed'+(s.attempt>0&&s.maxAttempts>1?' (try '+s.attempt+' of '+s.maxAttempts+')':'')+'. Waiting for the answer of the site ...';c='ok'}
+  else if(s.checkDone){m='The check is ticked. Submit is pressed for you in a moment ...';c='ok'}
+  else if(s.retried){m='The site answered \u201cNot found\u201d, so the form was filled in again'+(s.attempt>0&&s.maxAttempts>1?' (try '+(s.attempt+1)+' of '+s.maxAttempts+')':'')+'. Tick \u201cI\u2019m not a robot\u201d again if the picture shows it empty \u2013 Submit is pressed for you afterwards.';c='warn'}
+  else m='Click \u201cI\u2019m not a robot\u201d in the picture below (and pick the pictures if Google asks). Submit is pressed for you afterwards.';
+  if(s.missing&&s.missing.length){m+='  Could not be filled automatically: '+s.missing.join(', ')+'. Click into the field in the picture and use the Type box.';c='warn'}
+  const can=a=>Array.isArray(s.actions)&&s.actions.indexOf(a)>=0; // (an older API does not announce them: the buttons stay hidden)
+  $('#gxsub').hidden=!can('submit');$('#gxbk').hidden=!can('back');
+  const el=$('#gxm');el.textContent=m;el.className=c;
+  $('#gxq').textContent=s.queued?(s.queued+' more lookup'+(s.queued>1?'s':'')+' waiting behind this one'):'';
+  g.end=Date.now()+s.secondsLeft*1000;clock()}
+function clock(){if(!g.st||!g.st.waiting)return;const l=Math.max(0,Math.round((g.end-Date.now())/1000));$('#gxt').textContent=Math.floor(l/60)+':'+String(l%60).padStart(2,'0')+' left'}
+async function frames(my){
+  while(g.open&&g.st&&g.st.waiting&&my===g.loop){
+    if(!document.hidden){
+      try{const r=await fetch(apiBase()+'/api/gdrfa/frame',{headers:H(),cache:'no-store'});
+        if(r.ok){const bl=await r.blob();g.vw=+r.headers.get('x-vw')||g.vw;g.vh=+r.headers.get('x-vh')||g.vh;const u=URL.createObjectURL(bl);g.urls.push(u);im.src=u}}
+      catch(e){/* a picture missed: the next one comes */}}
+    await wait(Date.now()<g.boost?250:700)}}
+function openW(){g.open=true;$('#gx').classList.add('on');draw();g.loop++;frames(g.loop)}
+function closeW(){g.open=false;g.loop++;$('#gx').classList.remove('on')}
+async function poll(){
+  if(!apiKey())return;
+  let j;try{const r=await fetch(apiBase()+'/api/gdrfa/state',{headers:H(),cache:'no-store'});if(!r.ok)return;j=await r.json()}catch(e){return} // (API not reachable / an older API without this feature: stay quiet)
+  const was=!!(g.st&&g.st.waiting);g.st=j;
+  $('#gxbtn').hidden=!j.waiting;
+  if(j.waiting){
+    document.title='(!) Security check - '+T0;
+    if(j.id!==g.seen){g.seen=j.id;g.zoomed=false;$('#gxw').classList.remove('z2');openW();if(document.hidden)toast('A GDRFA lookup is waiting for its security check')}
+    else if(g.open)draw()}
+  else{document.title=T0;if(was){closeW();toast('Security check finished: the lookup goes on by itself')}}}
+$('#gxi').addEventListener('click',e=>{
+  const r=im.getBoundingClientRect();if(!r.width||!r.height)return;
+  const x=Math.round((e.clientX-r.left)/r.width*g.vw),y=Math.round((e.clientY-r.top)/r.height*g.vh);
+  const d=document.createElement('span');d.className='gxd';d.style.left=(e.clientX-r.left)+'px';d.style.top=(e.clientY-r.top)+'px';$('#gxw').appendChild(d);setTimeout(()=>d.remove(),700);
+  send({type:'click',x:x,y:y})});
+$('#gxhide').onclick=closeW;
+$('#gxbtn').onclick=()=>{if(g.st&&g.st.waiting)openW()};
+$('#gxz').onclick=()=>{$('#gxw').classList.toggle('z2');$('#gxz').textContent=$('#gxw').classList.contains('z2')?'Zoom x1':'Zoom x2'};
+$('#gxu').onclick=()=>send({type:'scroll',dy:-300});
+$('#gxdn').onclick=()=>send({type:'scroll',dy:300});
+$('#gxbs').onclick=()=>send({type:'key',key:'Backspace'});
+$('#gxen').onclick=()=>send({type:'key',key:'Enter'});
+const act=async(b,type)=>{b.disabled=true;try{await send({type:type})}finally{b.disabled=false}};
+$('#gxsub').onclick=e=>act(e.currentTarget,'submit');
+$('#gxbk').onclick=e=>act(e.currentTarget,'back');
+const typed=async()=>{const t=$('#gxtxt');if(!t.value)return;const j=await send({type:'text',text:t.value});if(j.ok)t.value=''};
+$('#gxsend').onclick=typed;
+$('#gxtxt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();typed()}});
+$('#gxskip').onclick=async()=>{if(!confirm('Give this lookup up?\n\nThe card stays without a UID (a note is added). You can type the UID in the card by hand.'))return;await send({type:'cancel'})};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+setInterval(poll,2000);setInterval(clock,1000);poll();
+}catch(e){console.log('Security check window not started: '+e.message)}})();
+</script>
+</body></html>
