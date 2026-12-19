@@ -1,0 +1,23 @@
+# docker-compose.yml - the PostgreSQL database of the UID and LC Desk.
+# Put this file in the SAME folder as your .env (the one with DB_PASSWORD) and run:   docker compose up -d
+# The user, password and database name below come from that .env, so database.js / api-server.js connect without any change.
+
+# the project name is fixed, so the data volume is always the same one, whichever folder this is started from
+name: mohre
+
+services:
+  db:
+    image: postgres:16
+    container_name: mohre-postgres
+    restart: unless-stopped            # starts again by itself when Docker Desktop / Windows restarts
+    environment:
+      POSTGRES_USER: ${DB_USER:-admin}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME:-employee_db}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"   # only this PC can reach it
+    volumes:
+      - mohre_pgdata:/var/lib/postgresql/data   # the data lives in this volume, NOT inside the container
+
+volumes:
+  mohre_pgdata:

@@ -1,0 +1,30 @@
+# ---- secrets ----
+.env
+.env.*
+!.env.example
+
+# ---- WhatsApp login (anyone with this folder can use your WhatsApp) ----
+.wwebjs_auth/
+.wwebjs_cache/
+wa-session/
+IMPORTANT*
+
+# ---- personal data: passports, UIDs, LCs, mobile numbers, photos of documents ----
+media/
+results*.csv
+removed-duplicates.csv
+cleared-rows.csv
+backup/
+backup-sheet/
+*.xlsx
+pairing-state.json
+processed-messages.json
+listener-activity.json
+db-pending.jsonl
+mohre-debug/
+gdrfa-debug/
+data/
+
+# ---- misc ----
+node_modules/
+*.log

@@ -1,0 +1,11 @@
+.git
+node_modules
+.env
+.wwebjs_auth
+.wwebjs_cache
+media
+backup
+backup-sheet
+data
+results*.csv
+*.xlsx
